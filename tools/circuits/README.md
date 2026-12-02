@@ -33,6 +33,21 @@ The first candidate excludes circuits of at most one gate if Lean checks every r
 
 `--not-budget 1` adds the one-NOT and earlier-wire hypotheses to the full statement. The search allows unrestricted NOTs, so some one-NOT lower bounds need a different argument. Keep the original credits and Apache license when redistributing derived sources. [License](../../LICENSE)
 
+## Twelve-gate 5×5 minima from subrectangle lanes
+
+For a 5×5 table whose minimum is 12, `lane_certificate.py` specializes foudres's merged proof of `L-meta-124063` to the new table. It refutes every subrectangle whose minimum is at least five and exceeds that of each smaller subrectangle, from small to large, then refutes 11 gates on the full grid. Each refutation's live-wire search is pruned by lanes holding the lower bounds proved earlier in the file. On the donor's own table, the plan reproduces its certificate apart from root splitting. [Pinned donor source](https://raw.githubusercontent.com/open-goat/pequalnp-proofs/04367cc34145d6a0a89e31216da6b6f3beea9028/lean/PEqualNP/Outside/V_meta_124063__k12.lean)
+
+```sh
+c++ -std=c++20 -O3 tools/circuits/search.cpp -o .local/circuit-search
+.local/circuit-search 5 5 23776751 12 12 > .local/witness.json
+.local/circuit-search 5 5 23776751 11 11
+python3 tools/circuits/lane_certificate.py minima .local/circuit-search 23776751 .local/minima.json
+donor="${PNP_PROOFS_DIR:-.local/pequalnp-proofs}/lean/PEqualNP/Outside/V_meta_124063__k12.lean"
+python3 tools/circuits/lane_certificate.py generate "$donor" 124002 23776751 12 .local/minima.json .local/witness.json > .local/V_meta_124002__k12.lean
+```
+
+Confirm that the 11-gate search reports `exhausted` before generating. `lane_sim.py` replays the donor's search in Python to count its work. A node whose simulated work exceeds `--max-cost` (default 40,000 steps) is split into one kernel check per group of roots, and a heavy root into checks over its children through the donor's `expand_refute`. A single kernel check of a whole heavy node can use more than 10 GB. The minima come from native search, and Lean rechecks each one. The generator rejects other values, because the donor's checker caps the refuted budget at 11. Credit foudres when filing a proof made this way.
+
 ## Other proof templates
 
 ```sh

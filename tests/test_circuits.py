@@ -121,5 +121,42 @@ class NativeSearchTests(unittest.TestCase):
             self.assertFalse(result.stdout)
 
 
+LANE_SPEC = importlib.util.spec_from_file_location("lane_certificate", TOOLS / "lane_certificate.py")
+LANES = importlib.util.module_from_spec(LANE_SPEC)
+LANE_SPEC.loader.exec_module(LANES)
+
+
+class LaneCertificateTests(unittest.TestCase):
+    def test_rectangles_are_nonconstant_proper_subgrids(self):
+        rects = list(LANES.rectangles(26988014))
+        self.assertTrue(rects)
+        for mask, rows, cols, sub in rects:
+            self.assertEqual(LANES.popcount(mask), rows * cols)
+            self.assertTrue(0 < sub < (1 << (rows * cols)) - 1)
+            self.assertNotEqual(mask, LANES.CELL_FULL)
+
+    def test_plan_orders_nodes_and_lanes(self):
+        a = LANES.rect_mask((0, 1), (0, 1, 2))
+        b = LANES.rect_mask((0, 1, 2), (0, 1, 2))
+        c = LANES.rect_mask((0, 1, 2), (0, 1, 2, 3))
+        nodes = LANES.plan(0, 12, {str(a): 5, str(b): 5, str(c): 8})
+        self.assertEqual([n[0] for n in nodes], [a, c, LANES.CELL_FULL])
+        self.assertEqual(nodes[1], (c, 7, [(a, 5)]))
+        self.assertEqual(nodes[2], (LANES.CELL_FULL, 11, [(c, 8)]))
+        with self.assertRaises(ValueError):
+            LANES.plan(0, 12, {str(a): 12})
+
+    def test_packed_fields(self):
+        lanes = [(0b11, 5), (0b1100, 6)]
+        self.assertEqual(LANES.packed_guard(2), 32 + 32 * 64)
+        self.assertEqual(LANES.packed_binit(11, lanes), 38 + 37 * 64)
+        self.assertEqual(LANES.pack_flat(0b0011, lanes, False), 64)
+        self.assertEqual(LANES.pack_flat(0b0011, lanes, True), 1)
+
+    def test_generate_rejects_wrong_donor_and_value(self):
+        with self.assertRaisesRegex(ValueError, "pinned revision"):
+            LANES.generate(b"import PEqualNP.Defs", 1, 5, 12, {}, {})
+
+
 if __name__ == "__main__":
     unittest.main()
