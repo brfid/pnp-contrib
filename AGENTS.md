@@ -10,6 +10,14 @@ Read the latest [dated session note](sessions/) and [open leads](sessions/open-l
 2. Run `python3 tools/candidate-preflight.py UNIT [UNIT ...]`. Check holders, hypotheses and which paired claim the desk wants. Compare the exact Lean statement and value with PR files and checker verdicts. Skip a matching open PR, merged theorem or identical checker-accepted proof in a closed PR. Resolve incomplete evidence. For a failed attempt, identify what your approach adds. [Screening results](tools/README.md#screening-results)
 3. For **runs under two hours**, recheck or finish existing candidates first. Prefer fresh exclusions through budget 11. Take a larger case only when a measured shortcut or checked reduction fits the run.
 
+## Parallel proof work
+
+When subagents are available, delegate independent work that can shorten the path to a checked theorem. During screening, assign distinct candidates for read-only checks of exact statements, prior filings and reusable proofs. During proof development, split the witness and lower bound for a circuit minimum, or assign disjoint Lean support cases once the shared definitions and case split are settled. Keep quick or tightly coupled work together when a handoff would take longer.
+
+Give each agent a unit or case range, the exact statement or expected lemma, a separate scratch file or directory, and a deadline that leaves time for assembly and checking. Ask for source paths, evidence, wall time and peak memory where applicable. Limit concurrent Lean jobs to the available CPU and memory using representative measurements. Stagger heavy checks when needed.
+
+The run lead owns all desk and GitHub writes, including lease acquisition, renewal and return. The lead assembles the proof and follows [Verify and submit](#verify-and-submit) for repeat preflight and the full check of the assembled file. Collect partial results by the research cutoff and follow [Close the run](#close-the-run) for wrap-up.
+
 ## Measure before leasing or building
 
 Compile representative hard branches in pinned Lean, sampling materially different branches separately. Record wall time, peak resident memory, branch counts and time left for assembly and checking. For routine direct proofs, reuse measurements from a comparable checked proof. [Measurement command](tools/README.md#measuring-a-lean-branch)
