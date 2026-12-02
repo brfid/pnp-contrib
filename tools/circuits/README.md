@@ -48,6 +48,17 @@ python3 tools/circuits/lane_certificate.py generate "$donor" 124002 23776751 12 
 
 Confirm that the 11-gate search reports `exhausted` before generating. `lane_sim.py` replays the donor's search in Python to count its work. A node whose simulated work exceeds `--max-cost` (default 40,000 steps) is split into one kernel check per group of roots, and a heavy root into checks over its children through the donor's `expand_refute`. A single kernel check of a whole heavy node can use more than 10 GB. The minima come from native search, and Lean rechecks each one. The generator rejects other values, because the donor's checker caps the refuted budget at 11. Credit foudres when filing a proof made this way.
 
+## Six-by-six lane certificates and sibling transfers
+
+`lane_certificate6.py` applies the same planner to TheLarkInn's merged 6×6 lane proof of `L-meta-124908` (foudres's engine). Its certificate refutes circuits below the value with unrestricted NOT gates, so it serves the unrestricted, one-NOT and two-NOT statements of a table when a witness at the value obeys the statement's NOT bound. `generate` takes the saved desk row instead of the unit and table. Its output can exceed the 524,288-byte upload limit: the donor needs about 108 stages, while this planner keeps every essential subrectangle. Thin the node and lane choice before filing. [Merged donor, PR 138115](https://github.com/open-goat/pequalnp-proofs/pull/138115)
+
+```sh
+python3 tools/circuits/lane_certificate6.py minima .local/circuit-search 17335651080 .local/minima.json
+python3 tools/circuits/lane_certificate6.py generate "$donor6" .local/row.json 13 .local/minima.json .local/witness.json > .local/V.lean
+```
+
+When the desk reposts a table without its NOT bound and an accepted bounded-NOT proof of that table uses the lane engine, `sibling_transfer.py SOURCE UNIT` rewrites the source for the new unit. It replaces the final statement with the desk template and drops the NOT witness lemma and its import. Credit the source's author when filing.
+
 ## Other proof templates
 
 ```sh
