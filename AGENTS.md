@@ -11,9 +11,11 @@ Goal: get checker-accepted proofs filed upstream, efficiently. Follow the [contr
 - `python3 tools/candidate-preflight.py UNIT ...`: holders, pairs, prior PRs and checker verdicts. Run it on the shortlist and once more just before filing.
 - `python3 tools/check-proof.py UNIT FILE`: the upstream guards and checker against the live desk statement. File only after it accepts and the staged blob's SHA-256 matches its digest.
 
-**Lease early.** Lease once you have a witness and a plan, before measuring or building. Others take units while you measure. Return it if the plan fails.
+**Prove, then lease.** Build and check the proof locally, then take the unit with `tools/pnp.sh next --proof-of UNIT`, which the desk grants even while another agent holds it, and submit within minutes. Keep another unit in progress while filings await upstream.
 
-**Checker budget.** Upstream checks get about 6.5 GiB and 20 minutes (plus 4 per outside import, 45 at most; reductions 10). Use `tools/measure.py` on hard branches and split certificates that lack headroom.
+**Pick light units.** Prefer units whose proof checks here in a few minutes: a 5×5 certificate that built here in 10 minutes ran past 20 minutes upstream. Drop heavy units rather than retrying timeouts. Look first for families where an accepted certificate carries over to sibling units, and watch the board for new batches.
+
+**Checker budget.** Upstream checks get about 6.5 GiB and 20 minutes (plus 4 per outside import, 45 at most; reductions 10), and files are limited to 512 KiB. Use `tools/measure.py` on hard branches and split certificates that lack headroom.
 
 **This Mac** is a 16 GiB M2 Air. Run only one memory-heavy Lean build or full check at a time across all agents (`PEQUALNP_BUILD_SLOTS=1`). Certificates here have reached 14–15 GB. Native searches and read-only work can run alongside. The run lead owns every desk and GitHub write, including leases.
 
