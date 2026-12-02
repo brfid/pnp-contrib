@@ -8,6 +8,9 @@ import re
 from pathlib import Path
 
 
+KERNEL_SEARCH_OPTIONS = "set_option maxRecDepth 100000 in\nset_option maxHeartbeats 0 in\n"
+
+
 def natural(value, name):
     if type(value) is not int or value < 0:
         raise ValueError(f"{name} must be a nonnegative integer")
@@ -117,6 +120,11 @@ theorem {module} :
 """
 
 
+def pair_points(pairs):
+    """Pack the positive endpoints first, followed by the negative endpoints."""
+    return [positive for positive, _ in pairs] + [negative for _, negative in pairs]
+
+
 def pair_data(rows, cols, table):
     """Order positive/negative pairs by Hamming distance and then cell index."""
     grid(rows, cols, table)
@@ -126,9 +134,8 @@ def pair_data(rows, cols, table):
         raise ValueError("pair encoding requires a nonconstant table")
     pairs = [(divmod(p, cols), divmod(n, cols)) for p in positive for n in negative]
     pairs.sort(key=lambda pair: (sum(p != n for p, n in zip(*pair)), pair))
-    points = [pair[0] for pair in pairs] + [pair[1] for pair in pairs]
     words = [0] * (rows + cols)
-    for index, (row, col) in enumerate(points):
+    for index, (row, col) in enumerate(pair_points(pairs)):
         words[row] |= 1 << index
         words[rows + col] |= 1 << index
     count = len(pairs)
@@ -146,16 +153,16 @@ def splice_root_checks(template, budget, roots, batch_size):
             any(not isinstance(root, list) for root in roots)):
         raise ValueError("expected a positive batch size and a list of root lists")
     labels = ["[" + ", ".join(hex(natural(word, "word")) for word in root) + "]" for root in roots]
-    opts = "set_option maxRecDepth 100000 in\nset_option maxHeartbeats 0 in\n"
     defs, batch_names, checks = [], [], []
     for i, start in enumerate(range(0, len(labels), batch_size)):
         name = f"rootBatch_{i}"
         batch_names.append(name)
         defs.append(f"def {name} : List (List ℕ) := [{', '.join(labels[start:start + batch_size])}]")
-        checks.append(f"{opts}theorem {name}_ok : {name}.all (fun l => !nopt {budget} l) = true := by\n"
+        checks.append(f"{KERNEL_SEARCH_OPTIONS}theorem {name}_ok : "
+                      f"{name}.all (fun l => !nopt {budget} l) = true := by\n"
                       "  decide +kernel")
     root_list = " ++ ".join(batch_names) or "[]"
-    coverage = opts + f"theorem roots_eq_list : ROOTS = ({root_list}) := by\n  decide +kernel"
+    coverage = KERNEL_SEARCH_OPTIONS + f"theorem roots_eq_list : ROOTS = ({root_list}) := by\n  decide +kernel"
     if len(batch_names) > 1:
         rules = ", ".join(["List.all_append", *(f"{name}_ok" for name in batch_names),
                            "Bool.true_and"])
@@ -164,7 +171,7 @@ def splice_root_checks(template, budget, roots, batch_size):
         combine_proof = f"exact {batch_names[0]}_ok"
     else:
         combine_proof = "rfl"
-    combined = (opts + f"theorem roots_ok : ROOTS.all (fun l => !nopt {budget} l) = true := by\n"
+    combined = (KERNEL_SEARCH_OPTIONS + f"theorem roots_ok : ROOTS.all (fun l => !nopt {budget} l) = true := by\n"
                 f"  rw [roots_eq_list]\n  {combine_proof}")
     return template.replace(marker, "\n\n".join([*defs, coverage, *checks, combined]))
 
@@ -203,7 +210,7 @@ def donor_lower(donor_bytes, rows, cols, table, budget, name, not_budget=None, r
     count = len(pairs)
     words = [data["goal"], 1 << count, data["domain"],
              data["domain"] ^ data["goal"], *data["input_words"]]
-    points = [p for p, _ in pairs] + [n for _, n in pairs]
+    points = pair_points(pairs)
 
     # Keep the circuit-to-live-state bridge, and replace the old table and projection certificate.
     core = donor[:donor.index("\ntheorem all_step ")]
@@ -230,13 +237,12 @@ def donor_lower(donor_bytes, rows, cols, table, budget, name, not_budget=None, r
                         f"-- Modified from brfid's V_meta_124799__k13 (PR 136812, {DONOR_COMMIT}).\n"
                         "-- Apache-2.0. Table and search budget specialized; projection certificate replaced.")
 
-    opts = "set_option maxRecDepth 100000 in\nset_option maxHeartbeats 0 in\n"
     if root is not None:
         return core + f"""
 end CircP
 end {module}
 
-{opts}open {module} in
+{KERNEL_SEARCH_OPTIONS}open {module} in
 theorem {module} :
     ((ROOTS.drop {root}).take 1).length = 1 ∧
     ((ROOTS.drop {root}).take 1).all (fun l => !nopt {budget} l) = true := by
@@ -256,7 +262,7 @@ theorem {module} :
                      if not_budget is not None else "")
     assumptions = " _ _" if not_budget is not None else ""
     return core + f"""
-{opts}theorem roots_ok : ROOTS.all (fun l => !nopt {budget} l) = true := by
+{KERNEL_SEARCH_OPTIONS}theorem roots_ok : ROOTS.all (fun l => !nopt {budget} l) = true := by
   decide +kernel
 
 lemma roots_no_live : ∀ l ∈ ROOTS, l.Nodup → ¬live bopP uopP M60 {budget} l.toFinset := by

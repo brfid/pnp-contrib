@@ -101,6 +101,21 @@ class PreflightTests(unittest.TestCase):
                 self.assertTrue(row['closed_filing_uncertain'])
                 self.assertEqual(row['status'], 'unknown')
 
+    def test_closed_history_keeps_acceptance_and_latest_verdict_at_head(self):
+        head_accept = {'result': 'ACCEPTED', 'exit': 0, 'checked_commit': HEAD[:10]}
+        head_fault = {'result': 'FAULT', 'exit': 7, 'checked_commit': HEAD[:10]}
+        other_accept = {'result': 'ACCEPTED', 'exit': 0, 'checked_commit': 'a' * 10}
+        row = self.run_observation(
+            prs=[{'number': 42, 'state': 'CLOSED', 'headRefOid': HEAD}], paths={42: {PATH: 'ADDED'}},
+            history=[head_accept, head_fault, other_accept],
+        )
+        pr = row['pull_requests'][0]
+        self.assertEqual(pr['latest_checker'], other_accept)
+        self.assertEqual(pr['latest_checker_at_head'], head_fault)
+        self.assertTrue(pr['checker_accepted'])
+        self.assertTrue(pr['checker_accepted_at_unverified_revision'])
+        self.assertEqual(row['status'], 'previously accepted')
+
     def test_incomplete_file_list_is_inconclusive(self):
         row = self.run_observation(
             prs=[{'number': 42, 'state': 'CLOSED'}], paths={42: {}}, path_errors={42: 'Incomplete PR file list'},

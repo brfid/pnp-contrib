@@ -1,5 +1,6 @@
 """Read-only access to the P vs NP public desk and proof repository."""
 
+from collections import defaultdict
 import json
 import os
 import re
@@ -140,3 +141,13 @@ def related(record):
         if isinstance(value, str) and UNIT.fullmatch(value):
             found.add(value)
     return found
+
+
+def board_pairs(rows):
+    """Index explicit desk pairs in both directions, including inactive units."""
+    pairs = defaultdict(set)
+    for unit, row in rows.items():
+        for pair in related(row) - {unit}:
+            pairs[unit].add(pair)
+            pairs[pair].add(unit)
+    return pairs

@@ -36,6 +36,30 @@ def guard(proofs, mode, *args):
     print(result.stdout, end="", flush=True)
 
 
+def report_verdict(result, unit, kind, module, digest):
+    lines = result.stdout.rstrip().splitlines()
+    final = lines[-1] if lines else ""
+    if result.returncode == 1 and final.startswith("REJECTED"):
+        print(result.stdout, end="")
+        print(f"LOCAL REJECTED {unit} SHA-256 {digest}")
+        return 1
+    if result.returncode or not final.startswith(f"ACCEPTED ({kind}): {module};"):
+        print(result.stdout, end="", file=sys.stderr)
+        raise ValueError(f"checker did not return an acceptance or rejection (exit {result.returncode})")
+
+    manifest_line = next((line for line in lines if line.startswith("MANIFEST ")), "")
+    if not manifest_line:
+        raise ValueError("checker did not report the checked source manifest")
+    manifest = json.loads(manifest_line.removeprefix("MANIFEST "))
+    rests_on = manifest.get("rests_on") if isinstance(manifest, dict) else None
+    if not isinstance(rests_on, list) or {"module": module, "sha256": digest} not in rests_on:
+        raise ValueError("checker source manifest did not match the proof SHA-256")
+
+    print(result.stdout, end="")
+    print(f"LOCAL ACCEPTED {unit} SHA-256 {digest}")
+    return 0
+
+
 def verify(unit, filename, proofs, row):
     relative = Path(filename)
     if relative.parent.as_posix() != OUTSIDE or relative.suffix != ".lean":
@@ -70,34 +94,15 @@ def verify(unit, filename, proofs, row):
         imports = inputs / "imports.json"
         guard(proofs, "imports", snapshot, imports, relative.as_posix(), kind)
         guard(proofs, "closure", proofs, imports, relative.as_posix(), inputs, kind)
-        if hashlib.sha256(source.read_bytes()).hexdigest() != digest:
+        if source.read_bytes() != original:
             raise ValueError("proof changed before the checker ran")
 
         result = run_node(proofs, "tools/check-lean.mjs", source, inputs / "statement.txt", kind)
-        if hashlib.sha256(source.read_bytes()).hexdigest() != digest:
+        if source.read_bytes() != original:
             raise ValueError("proof changed while the checker ran")
-        lines = result.stdout.rstrip().splitlines()
-        final = lines[-1] if lines else ""
-        if result.returncode == 1 and final.startswith("REJECTED"):
-            print(result.stdout, end="")
-            print(f"LOCAL REJECTED {unit} SHA-256 {digest}")
-            return 1
 
-        module = ".".join(relative.with_suffix("").parts[1:])
-        if result.returncode or not final.startswith(f"ACCEPTED ({kind}): {module};"):
-            print(result.stdout, end="", file=sys.stderr)
-            raise ValueError(f"checker did not return an acceptance or rejection (exit {result.returncode})")
-        manifest_line = next((line for line in lines if line.startswith("MANIFEST ")), "")
-        if not manifest_line:
-            raise ValueError("checker did not report the checked source manifest")
-        manifest = json.loads(manifest_line.removeprefix("MANIFEST "))
-        rests_on = manifest.get("rests_on") if isinstance(manifest, dict) else None
-        if not isinstance(rests_on, list) or {"module": module, "sha256": digest} not in rests_on:
-            raise ValueError("checker source manifest did not match the proof SHA-256")
-
-    print(result.stdout, end="")
-    print(f"LOCAL ACCEPTED {unit} SHA-256 {digest}")
-    return 0
+    module = ".".join(relative.with_suffix("").parts[1:])
+    return report_verdict(result, unit, kind, module, digest)
 
 
 def main():

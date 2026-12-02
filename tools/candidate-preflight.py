@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 
 from pnp_public import (
-    GITHUB, OUTSIDE, REPO, UNIT, changed_paths, desk_url, get_desk, github_api, graphql, main_tree, related,
+    GITHUB, OUTSIDE, REPO, UNIT, board_pairs, changed_paths, desk_url, get_desk, github_api, graphql, main_tree, related,
 )
 
 PROJECT_CHECKER = re.compile(r'pequalnp-(?:intake|lander)(?:-[0-9]+)?\[bot\]')
@@ -110,6 +110,27 @@ def checker_history(number):
     return sorted(history, key=lambda item: item['at'])
 
 
+def record_checker_history(pr, checks):
+    """Keep earlier acceptances visible when the PR's current head has changed."""
+    pr['checker_history'] = checks
+    pr['latest_checker'] = checks[-1] if checks else None
+    head = pr.get('headRefOid') or ''
+    latest_at_head = None
+    accepted_at_head = False
+    accepted_elsewhere = False
+    for check in checks:
+        revision = check.get('checked_commit')
+        accepted = check['result'] == 'ACCEPTED' and check['exit'] in (None, 0)
+        if revision and head.startswith(revision):
+            latest_at_head = check
+            accepted_at_head |= accepted
+        elif accepted:
+            accepted_elsewhere = True
+    pr['latest_checker_at_head'] = latest_at_head
+    pr['checker_accepted'] = accepted_at_head
+    pr['checker_accepted_at_unverified_revision'] = accepted_elsewhere
+
+
 def desk_pr_numbers(row):
     numbers = row.get('pr_numbers', [])
     if not isinstance(numbers, list):
@@ -156,10 +177,8 @@ def run(requested, git_dir):
         board_error = None
     except Exception as exc:
         board_rows, board_error = {}, str(exc)
-    pairs = {u: set() for u in requested}
-    for unit in requested:
-        pairs[unit].update(related(board_rows.get(unit)))
-        pairs[unit].update(other for other, row in board_rows.items() if unit in related(row))
+    board_links = board_pairs(board_rows)
+    pairs = {unit: board_links[unit] for unit in requested}
     units = list(requested)
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
         tree = pool.submit(main_tree, git_dir)
@@ -251,18 +270,10 @@ def run(requested, git_dir):
                     errors[u].append(f'PR #{number} file list: {path_errors[number]}')
                 if pr['state'] == 'CLOSED':
                     try:
-                        checks = history[pr['number']].result()
-                        pr['checker_history'] = checks
-                        pr['latest_checker'] = checks[-1] if checks else None
-                        head = pr.get('headRefOid') or ''
-                        head_checks = [c for c in checks if c.get('checked_commit') and head.startswith(c['checked_commit'])]
-                        pr['latest_checker_at_head'] = head_checks[-1] if head_checks else None
-                        acceptances = [c for c in checks if c['result'] == 'ACCEPTED' and c['exit'] in (None, 0)]
-                        pr['checker_accepted'] = any(c in head_checks for c in acceptances)
-                        pr['checker_accepted_at_unverified_revision'] = any(c not in head_checks for c in acceptances)
+                        record_checker_history(pr, history[number].result())
                         accepted |= pr['checker_accepted'] and bool(pr['theorem_files']) and number not in path_errors
                     except Exception as exc:
-                        errors[u].append(f'PR #{pr["number"]} checker history: {exc}')
+                        errors[u].append(f'PR #{number} checker history: {exc}')
             state = step.get('state')
             holders = br.get('holders')
             try:

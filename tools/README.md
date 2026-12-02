@@ -1,18 +1,16 @@
 # Contribution tools
 
-Run these commands from the repository root. `PNP_PROOFS_DIR` selects the proofs checkout. The default is `.local/pequalnp-proofs`. For the gates, input format and Lean generator, see the [circuit tools](circuits/README.md).
+Run these commands from the toolkit root. [Checkout setup](../README.md#prepare-a-proofs-checkout) · [Contribution workflow](../AGENTS.md)
 
-| Command | Inputs and output |
-| --- | --- |
-| `bash tools/setup.sh` | Creates or reuses the proofs checkout and builds its pinned checker. |
-| `python3 tools/screen-board.py` | Joins the live board, open PRs and filenames on public main. Ranks available units using compatible literal circuits found in the local checkout. Use `--json --limit 0` for all rows and source errors. |
-| `python3 tools/candidate-preflight.py UNIT [UNIT ...]` | Checks units, explicit pairs, value suffixes, PR file paths and historical checker verdicts. Returns JSON. Inspect each unit's status and errors. |
-| `python3 tools/measure.py --branches N --seconds S --memory-mib M -- COMMAND` | Runs one hard branch. Reports wall time, estimated time for N similar branches and peak RSS to stderr. Stops the process group if either budget is reached. |
-| `python3 tools/check-proof.py UNIT FILE` | Runs the proofs checkout's guards and checker against the public desk row. Use the repository-relative Lean file path. |
+## Screening results
+
+`python3 tools/screen-board.py` ranks offerable units using the board, open PRs, filenames on upstream `main` and literal circuit witnesses at local `HEAD`. Each witness names its source file and definition. Use `--family meta` to narrow the list or `--json --limit 0` for all rows. Source errors give exit 1.
+
+`python3 tools/candidate-preflight.py UNIT [UNIT ...]` checks each unit and its explicit pairs. It searches PR titles, head branches and desk references, then inspects changed paths and value suffixes. For a closed PR, `previously accepted` requires a complete file list containing the theorem and a project checker acceptance at the PR head. Even on exit 0, inspect each unit’s `status`, `errors` and any `pair_cautions`. Compare the exact statement and value. A clear result describes public evidence at the recorded time.
 
 ## Measuring a Lean branch
 
-Save one representative declaration in a standalone Lean file, or generate the [example branch](circuits/README.md#lower-candidates-from-a-public-donor). Run the measurement from the toolkit root with the local Lean environment active.
+With the local Lean environment active, save a representative declaration as `.local/HardBranch.lean`. [Example branch](circuits/README.md#lower-candidates-from-a-public-donor)
 
 ```sh
 measure="$PWD/tools/measure.py"
@@ -21,4 +19,10 @@ cd "${PNP_PROOFS_DIR:-.local/pequalnp-proofs}/lean"
 lake env python3 "$measure" --branches 36 --seconds 900 -- lean "$branch"
 ```
 
-In this example, 36 similar branches share 900 seconds, leaving five minutes of the ordinary checker budget for assembly and verification. Supply counts and a reserve from the actual proof. The tool samples total process-group RSS and includes the OS-reported child peak. Shared pages can count twice and brief overlap can escape sampling. Measure grouped declarations as the certificate grows.
+Here 36 similar branches share 900 seconds, reserving five minutes for assembly and checking. Adjust the branch count, time and `--memory-mib` to fit the proof. The tool reports wall time, projected total and peak RSS to stderr and stops the process group at either limit. RSS includes group samples and the OS-reported child peak. Shared pages can count twice and brief overlap can escape sampling. Measure grouped declarations as their memory use can accumulate.
+
+## Checking a proof
+
+`python3 tools/check-proof.py UNIT FILE` takes a path relative to the proofs checkout, such as `lean/PEqualNP/Outside/L_pcx_085.lean`. It runs the upstream gap, import and closure guards, then checks the theorem and its axioms. Acceptance requires the checker’s manifest to match the source SHA-256.
+
+Exit 0 means accepted, 1 rejected and 2 incomplete. With `--row ROW.json`, the verdict applies to that saved statement. Use the current desk row for a submission.

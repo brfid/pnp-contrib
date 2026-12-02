@@ -15,6 +15,7 @@
 
 using Word = std::uint64_t;
 using Cuts = std::bitset<1024>; // At most 32 positive x 32 negative cells.
+using WireCuts = std::pair<Cuts, Cuts>;
 
 struct State {
     std::vector<Word> wires;
@@ -41,7 +42,7 @@ struct Search {
     Word target, domain;
     Cuts all;
     std::vector<std::pair<unsigned, unsigned>> pairs;
-    std::unordered_map<Word, std::pair<Cuts, Cuts>> cuts;
+    std::unordered_map<Word, WireCuts> cuts;
     std::unordered_set<State, StateHash> visited;
     std::vector<Gate> path;
     std::uint64_t calls = 0;
@@ -56,7 +57,7 @@ struct Search {
                 }
     }
 
-    const std::pair<Cuts, Cuts>& get_cuts(Word wire) {
+    const WireCuts& get_cuts(Word wire) {
         if (auto found = cuts.find(wire); found != cuts.end()) return found->second;
         Cuts positive, negative;
         for (unsigned i = 0; i < pairs.size(); ++i) {
@@ -68,14 +69,17 @@ struct Search {
         return cuts.emplace(wire, std::pair{positive, negative}).first->second;
     }
 
-    static bool signed_cover(const std::vector<const std::pair<Cuts, Cuts>*>& cuts,
+    static bool signed_cover(const std::vector<const WireCuts*>& cuts,
                              const std::vector<Cuts>& suffix, Cuts missing, unsigned i) {
         if (missing.none()) return true;
         if ((missing & ~suffix[i]).any()) return false;
-        auto a = missing & ~cuts[i]->first, b = missing & ~cuts[i]->second;
-        if (a == missing) return signed_cover(cuts, suffix, b, i + 1);
-        if (b == missing) return signed_cover(cuts, suffix, a, i + 1);
-        return signed_cover(cuts, suffix, a, i + 1) || signed_cover(cuts, suffix, b, i + 1);
+        const auto& [positive, negative] = *cuts[i];
+        Cuts after_positive = missing & ~positive;
+        Cuts after_negative = missing & ~negative;
+        if (after_positive == missing) return signed_cover(cuts, suffix, after_negative, i + 1);
+        if (after_negative == missing) return signed_cover(cuts, suffix, after_positive, i + 1);
+        return signed_cover(cuts, suffix, after_positive, i + 1) ||
+               signed_cover(cuts, suffix, after_negative, i + 1);
     }
 
     bool feasible(const State& state) {
@@ -92,7 +96,7 @@ struct Search {
         if (count < state.remaining) return true;
 
         // With one spare gate, a NOT still gives a formula with one polarity per input.
-        std::vector<const std::pair<Cuts, Cuts>*> cover;
+        std::vector<const WireCuts*> cover;
         for (Word wire : state.wires) cover.push_back(&get_cuts(wire));
         std::vector<Cuts> suffix(count + 1);
         for (std::size_t i = count; i > 0; --i)

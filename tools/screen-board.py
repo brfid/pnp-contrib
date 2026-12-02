@@ -12,7 +12,7 @@ import re
 import subprocess
 import tempfile
 
-from pnp_public import OUTSIDE, UNIT, changed_paths, desk_url, get_desk, graphql, main_tree, related
+from pnp_public import OUTSIDE, UNIT, board_pairs, changed_paths, desk_url, get_desk, graphql, main_tree
 
 LOCAL = Path(__file__).resolve().parents[1] / ".local"
 DEFAULT_PROOFS = LOCAL / "pequalnp-proofs"
@@ -59,6 +59,11 @@ def board_rows(board):
     return rows
 
 
+def offerable_rows(rows, family):
+    return ((unit, row) for unit, row in rows.items()
+            if row["offerable"] and (not family or unit.split("-")[1] == family))
+
+
 def open_pull_requests():
     """Scan open titles and heads directly from the repository in bulk."""
     prs, errors, notes, cursors = {}, [], [], set()
@@ -91,15 +96,11 @@ def open_pull_requests():
 
 def attach_matching_paths(prs, rows, family):
     """Confirm filenames only for shortlist and explicit paired-unit PR leads."""
-    ids = {unit for unit, row in rows.items()
-           if row["offerable"] and (not family or unit.split("-")[1] == family)}
-    selected = set(ids)
-    for unit, row in rows.items():
-        linked = related(row)
-        if unit in ids:
-            selected.update(linked)
-        if linked & ids:
-            selected.add(unit)
+    pairs = board_pairs(rows)
+    selected = set()
+    for unit, _ in offerable_rows(rows, family):
+        selected.add(unit)
+        selected.update(pairs[unit])
     preliminary = index_prs(prs, rows)
     numbers = {pr["number"] for unit in selected for pr in preliminary[unit]}
     if not numbers:
@@ -272,15 +273,10 @@ def assemble(rows, prs, main_names, index, errors, family):
         if unit := filename_unit(name):
             main_files[unit].append(f"{OUTSIDE}/{name}")
     hits = index_prs(prs, rows)
-    pairs = defaultdict(set)
-    for unit, row in rows.items():
-        for pair in related(row) - {unit}:
-            pairs[unit].add(pair)
-            pairs[pair].add(unit)
+    pairs = board_pairs(rows)
     candidates = []
-    for unit, row in rows.items():
-        if not row["offerable"] or family and unit.split("-")[1] != family:
-            continue
+    source_incomplete = any(name in errors for name in ("board", "open_prs", "main"))
+    for unit, row in offerable_rows(rows, family):
         target = circuit_target(row)
         witnesses = []
         if target:
@@ -291,24 +287,25 @@ def assemble(rows, prs, main_names, index, errors, family):
             witnesses.sort(key=lambda source: (source["gates"], source["not_gates"],
                                                source["path"], source["definition"]))
         linked = []
-        occupied = bool(holder_count(row) or row.get("reserved"))
+        held = holder_count(row)
+        occupied = bool(held or row.get("reserved"))
         matches = bool(main_files[unit] or hits[unit])
-        uncertain = holder_count(row) is None or any(name in errors for name in ("board", "open_prs", "main"))
+        uncertain = held is None or source_incomplete
         for other in sorted(pairs[unit]):
             mate = rows.get(other)
-            held = holder_count(mate) if mate else None
+            mate_held = holder_count(mate) if mate else None
             linked.append({"unit": other, "offerable": mate["offerable"] if mate else None,
-                           "reason": mate.get("reason") if mate else None, "held": held,
+                           "reason": mate.get("reason") if mate else None, "held": mate_held,
                            "holders": mate.get("holders") if mate else None,
                            "main_files": main_files[other], "open_prs": hits[other]})
-            occupied |= bool(held)
+            occupied |= bool(mate_held)
             matches |= bool(main_files[other] or hits[other])
-            uncertain |= held is None
+            uncertain |= mate_held is None
         status = ("filing observed" if matches else "holder or desk restriction observed" if occupied
                   else "inconclusive" if uncertain else "candidate")
         candidates.append({"unit": unit, "title": row["title"], "kind": row.get("kind"),
                            "value_max": row.get("value_max"), "reason": row.get("reason"),
-                           "status": status, "held": holder_count(row), "holders": row.get("holders"),
+                           "status": status, "held": held, "holders": row.get("holders"),
                            "pairs": linked, "main_files": main_files[unit], "open_prs": hits[unit],
                            "target": target, "witnesses": witnesses})
     order = {"candidate": 0, "inconclusive": 1, "holder or desk restriction observed": 2, "filing observed": 3}
@@ -341,8 +338,7 @@ def screen(checkout, family=None, limit=20, cache=None):
         except (KeyError, TypeError, ValueError) as exc:
             rows = {}
             errors["board"] = [str(exc)]
-        targets = [circuit_target(row) for unit, row in rows.items()
-                   if row["offerable"] and (not family or unit.split("-")[1] == family)]
+        targets = [circuit_target(row) for _, row in offerable_rows(rows, family)]
         witness_job = pool.submit(witness_index, checkout, targets, cache) if checkout else None
         prs, pr_errors, notes = result(prs_job, "open_prs", ({}, [], []))
         if pr_errors:

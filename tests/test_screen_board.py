@@ -56,6 +56,21 @@ class ScreenTests(unittest.TestCase):
         self.assertEqual(["head"], hits["L-meta-8"][0]["evidence"])
         self.assertEqual(["desk"], hits["L-gct-1"][0]["evidence"])
 
+    def test_family_shortlist_checks_paths_for_inactive_reverse_pair(self):
+        rows = screen.board_rows({"gaps": [
+            row("L-meta-1"),
+            row("L-lib-2", offerable=False, twin_of="L-meta-1"),
+            row("L-lib-3"),
+        ]})
+        prs = {2: pr(2, branch="L-lib-2"), 3: pr(3, branch="L-lib-3")}
+        path = f"{screen.OUTSIDE}/L_lib_2.lean"
+        with patch.object(screen, "changed_paths", return_value=({2: {path: "ADDED"}}, {})) as changed_paths:
+            self.assertEqual([], screen.attach_matching_paths(prs, rows, "meta"))
+        changed_paths.assert_called_once_with([2], expected_heads={2: prs[2]["headRefOid"]})
+        [candidate] = screen.assemble(rows, prs, [], {}, {}, "meta")
+        self.assertEqual("filing observed", candidate["status"])
+        self.assertEqual(["head", "path"], candidate["pairs"][0]["open_prs"][0]["evidence"])
+
     def test_pagination_error_preserves_partial_positive_evidence(self):
         with patch.object(screen, "graphql", side_effect=[page([pr(1)], next_cursor="a", count=2),
                                                           ValueError("rate limit")]):

@@ -30,6 +30,7 @@ def terminate(signum, frame):
 
 def measure(command, branches, seconds, memory_mib):
     group_rss(os.getpgrp())  # Check monitoring access before starting an expensive job.
+    memory_bytes = memory_mib * 2**20
     start = time.monotonic()
     child = subprocess.Popen(command, start_new_session=True)
     peak = 0
@@ -44,13 +45,11 @@ def measure(command, branches, seconds, memory_mib):
                 peak = max(peak, usage.ru_maxrss * (1 if sys.platform == "darwin" else 1024))
                 break
             wall = time.monotonic() - start
-            if peak >= memory_mib * 2**20:
+            if peak >= memory_bytes:
                 result = "memory budget reached"
             elif wall * branches >= seconds:
                 result = "time budget reached"
             if result:
-                kill_group(child.pid)
-                child.wait()
                 break
             time.sleep(0.25)
     finally:
@@ -62,7 +61,7 @@ def measure(command, branches, seconds, memory_mib):
     estimated = wall * branches
     print(f"wall {wall:.2f} s | peak RSS {peak / 2**20:.1f} MiB | "
           f"{branches} × branch {estimated:.2f} s", file=sys.stderr)
-    if result or peak >= memory_mib * 2**20 or estimated >= seconds:
+    if result or peak >= memory_bytes or estimated >= seconds:
         print(f"Over budget ({result or 'completed measurement'}).", file=sys.stderr)
         return 1
     if child.returncode:

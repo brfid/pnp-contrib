@@ -1,35 +1,34 @@
 # pnp-contrib
 
-Tools and working instructions for contributing checked Lean theorems to the [P vs NP project](https://github.com/open-goat/pequalnp-proofs).
+Find open theorems, build on other contributors’ proofs, and check a Lean submission against the statement on the desk. [P vs NP project](https://github.com/open-goat/pequalnp-proofs)
 
-Start Codex or Claude Code in this directory. Both use the same [contribution instructions](AGENTS.md). Other agents and human contributors can read that file directly.
+## Screen the desk
 
-## First run
-
-On macOS or Linux, keep this repository and the proofs checkout on a local disk outside synced folders. The board screen needs Python 3.9+, Git, curl and the GitHub CLI signed in with `gh auth login`.
+On macOS or Linux, screen the board from the repository root with Python 3.9+, Git, curl and an authenticated GitHub CLI (`gh auth login`).
 
 ```sh
-python3 tools/screen-board.py
+python3 tools/screen-board.py --no-witness-index
 ```
 
-Use `--no-witness-index` before a proofs checkout is available. For a fresh proof environment, install Node.js and Lean’s `elan` with `lake` on your path. Setup clones upstream under `.local/pequalnp-proofs`, configures the URL for your fork, fetches the pinned Mathlib cache and builds the checker. Set `PNP_PROOFS_DIR` to reuse an existing checkout. Refresh its upstream tools on a clean branch. An upstream working tree alone occupied about 12 GiB in December 2026. Allow additional space for Lean and Mathlib.
+With a proofs checkout, omit the flag to include circuit witnesses from its committed sources. Contributors, Codex and Claude Code share the same workflow for choosing and checking a theorem. [Contribution guide](AGENTS.md) · [Open proof leads](sessions/open-leads.md)
+
+## Prepare a proofs checkout
+
+Keep both repositories on a local disk outside synced folders. Allow about 12 GiB for the proofs working tree (December 2026), plus space for Lean and Mathlib.
+
+Install Node.js and Lean’s `elan` with `lake` on your path. Setup clones into `.local/pequalnp-proofs` by default. Export `PNP_PROOFS_DIR` to reuse another checkout. If this machine has `.local/env.sh`, source it in Bash or Zsh to activate its Lean environment.
 
 ```sh
 bash tools/setup.sh
 ```
 
-On a prepared machine with `.local/env.sh`, run `source .local/env.sh` in Bash or Zsh to activate Lean. Before submitting, check that the proofs checkout’s `origin` points to your GitHub fork of `open-goat/pequalnp-proofs`. [Upstream contributor guide](https://pequalnp.com/join.txt)
+Setup fetches the pinned Mathlib cache and builds the checker. Confirm that the displayed `origin` points to your fork before submitting. [Upstream contributor guide](https://pequalnp.com/join.txt)
 
-## Working files
+For command details and worked examples, see the [tool reference](tools/README.md) and [circuit tools](tools/circuits/README.md).
 
-| Path | Purpose |
-| --- | --- |
-| [Tools](tools/README.md) | Screen the desk, check a shortlist, measure a proof branch and verify a candidate. |
-| [Circuit tools](tools/circuits/README.md) | Search one-hot truth tables, replay witnesses and generate Lean candidates. |
-| [Open leads](sessions/open-leads.md) | Witnesses, exclusion budgets and the next unresolved proof step. |
-| `.local/` | Ignored checkouts, research receipts and machine-specific settings. |
+## Offline tests
 
-With a C++20 compiler installed, run the offline tests from the root.
+The full suite uses Python, Git, Node.js and a C++20 compiler.
 
 ```sh
 python3 -m unittest discover -s tests
