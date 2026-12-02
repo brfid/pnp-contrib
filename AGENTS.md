@@ -12,7 +12,9 @@ Read the latest [dated session note](sessions/) and [open leads](sessions/open-l
 
 ## Parallel proof work
 
-When subagents are available, delegate independent work that can shorten the path to a checked theorem. During screening, assign distinct candidates for read-only checks of exact statements, prior filings and reusable proofs. During proof development, split the witness and lower bound for a circuit minimum, or assign disjoint Lean support cases once the shared definitions and case split are settled. Keep quick or tightly coupled work together when a handoff would take longer.
+On a 16 GiB M2 MacBook Air, start with the lead alone. Add a helper when a specific independent task will save time. Schedule one memory-heavy Lean build or full check at a time across agents sharing the Mac. A helper can check prior filings or draft a lemma while Lean runs. [M2 Air queue settings](tools/README.md#m2-macbook-air)
+
+When delegating, assign distinct candidates for read-only checks of exact statements, prior filings and reusable proofs. During proof development, split the witness and lower bound for a circuit minimum, or assign disjoint Lean support cases once the shared definitions and case split are settled. Keep quick or tightly coupled work together when a handoff would take longer.
 
 Give each agent a unit or case range, the exact statement or expected lemma, a separate scratch file or directory, and a deadline that leaves time for assembly and checking. Ask for source paths, evidence, wall time and peak memory where applicable. Limit concurrent Lean jobs to the available CPU and memory using representative measurements. Stagger heavy checks when needed.
 
