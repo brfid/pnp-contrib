@@ -4,6 +4,7 @@ import argparse
 import concurrent.futures
 from datetime import datetime, timezone
 import json
+import os
 from pathlib import Path
 import re
 
@@ -16,6 +17,7 @@ VERDICT = re.compile(r'^\s*\*\*(ACCEPTED|REJECTED|FAILED|FAULT)(?:\s*\(checker e
 CHECKED_COMMIT = re.compile(r'^Checked on the base repository at commit `([0-9a-f]{10,40})`\.$', re.M)
 VALUE_SUFFIX = re.compile(r'__k(0|[1-9][0-9]{0,3})\.lean$')
 PR_FIELDS = 'number title state url headRefName headRefOid'
+DEFAULT_PROOFS = Path(__file__).resolve().parents[1] / '.local' / 'pequalnp-proofs'
 PAIR_WAIT_REASONS = {'twin_primary_open', 'refutation_waits'}
 
 
@@ -181,7 +183,9 @@ def run(requested, git_dir):
     pairs = {unit: board_links[unit] for unit in requested}
     units = list(requested)
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
-        tree = pool.submit(main_tree, git_dir)
+        # Reuse the local proofs checkout when it already has upstream main; otherwise fetch it.
+        local = Path(os.environ.get('PNP_PROOFS_DIR') or DEFAULT_PROOFS)
+        tree = pool.submit(main_tree, git_dir, local_checkout=local if local.is_dir() else None)
         def fetch_round(group):
             todo = {(u, endpoint): pool.submit(get_desk, endpoint, u) for u in group for endpoint in ('row', 'step')}
             for u in group:
@@ -332,7 +336,7 @@ def run(requested, git_dir):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('units', nargs='+', metavar='L-family-number')
-    parser.add_argument('--git-dir', type=Path, help='Read an existing Git object store containing the current upstream main commit. The default fetches into a disposable temporary directory.')
+    parser.add_argument('--git-dir', type=Path, help='Read an existing Git object store containing the current upstream main commit. The default reads the local proofs checkout when it has that commit, otherwise fetches into a disposable temporary directory.')
     args = parser.parse_args()
     if not all(UNIT.fullmatch(u) for u in args.units):
         parser.error('Expected desk unit IDs such as L-pcx-189')
