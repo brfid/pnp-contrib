@@ -10,7 +10,7 @@ On macOS or Linux, screen the board from the repository root with Python 3.9+, G
 python3 tools/screen-board.py --no-witness-index
 ```
 
-With a proofs checkout, omit the flag to include circuit witnesses from its committed sources. Contributors, Codex and Claude Code share the same workflow for choosing and checking a theorem. [Contribution guide](AGENTS.md) · [Open proof leads](sessions/open-leads.md)
+With a proofs checkout, omit the flag to include circuit witnesses from its committed sources. Contributors, Codex and Claude Code share the same workflow for choosing and checking a theorem. Run records live in a sibling `pnp-contrib-data` folder, not in this repository. [Contribution guide](AGENTS.md)
 
 ## Prepare a proofs checkout
 

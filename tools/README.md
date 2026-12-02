@@ -21,7 +21,7 @@ export PEQUALNP_BUILD_SLOTS=1
 
 Use the same `PEQUALNP_HOME` and slot count across workers. A `build-slots.conf` in that directory overrides the slot setting. `build-jobs.conf` controls Lean threads per queued build (three by default). The final `checklemma` process runs outside the queue, so let it finish before starting another heavy check. [Upstream build queue](https://github.com/open-goat/pequalnp-proofs/blob/main/tools/build.sh) · [Checker](https://github.com/open-goat/pequalnp-proofs/blob/main/tools/check-lean.mjs)
 
-One agent can run independent native circuit searches concurrently. For a batch, try one process and then two on the same inputs. Keep the second if the batch finishes sooner and memory pressure stays green in Activity Monitor. Before estimating a long run on the fanless Air, repeat the timing under sustained load. [Local measurements](../sessions/2026-12-01.md#m2-air-measurements) · [MacBook Air design](https://www.apple.com/newsroom/2022/06/apple-unveils-all-new-macbook-air-supercharged-by-the-new-m2-chip/)
+One agent can run independent native circuit searches concurrently. For a batch, try one process and then two on the same inputs. Keep the second if the batch finishes sooner and memory pressure stays green in Activity Monitor. Before estimating a long run on the fanless Air, repeat the timing under sustained load. Local measurements are in the December 1 session note in `pnp-contrib-data`. [MacBook Air design](https://www.apple.com/newsroom/2022/06/apple-unveils-all-new-macbook-air-supercharged-by-the-new-m2-chip/)
 
 ## Measuring a Lean branch
 

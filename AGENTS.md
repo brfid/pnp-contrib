@@ -4,7 +4,7 @@ Goal: get checker-accepted proofs filed upstream, efficiently. Follow the [contr
 
 **Run length.** When the owner starts a run, keep contributing until they say to wrap up. If they give an end time, take no new units in the last 30 minutes.
 
-**Context.** Start from the latest [session note](sessions/) and [open leads](sessions/open-leads.md). Source `.local/env.sh`. The proofs checkout is `$PNP_PROOFS_DIR`.
+**Context.** Start from the latest session note and the open leads in `../pnp-contrib-data/sessions/`, a sibling folder kept out of this repository. Source `.local/env.sh`. The proofs checkout is `$PNP_PROOFS_DIR`.
 
 **Local tools** (from the toolkit root; details in [tools/README.md](tools/README.md) and [circuit tools](tools/circuits/README.md)):
 - `python3 tools/screen-board.py`: offerable units, open PRs and known circuit witnesses.
@@ -19,4 +19,4 @@ Goal: get checker-accepted proofs filed upstream, efficiently. Follow the [contr
 
 **Credit** contributors whose constructions or methods you reuse, and keep their attribution in derived files.
 
-**Wrap-up.** Return unfinished leases. Record what was filed, merged or left open, with hashes and PR links, in a dated `sessions/` note and in open-leads. Keep receipts and credentials in ignored `.local/`.
+**Wrap-up.** Return unfinished leases. Record what was filed, merged or left open, with hashes and PR links, in a dated note and the open leads in `../pnp-contrib-data/sessions/`. Keep proofs, notes, search outputs and other run data out of this repository. Keep receipts and credentials in ignored `.local/`.
