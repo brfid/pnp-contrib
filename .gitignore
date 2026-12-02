@@ -1,0 +1,11 @@
+/.local/
+.pnp/
+.lake/
+.env
+.env.*
+.claude/settings.local.json
+.claude/worktrees/
+CLAUDE.local.md
+.DS_Store
+__pycache__/
+*.py[cod]
