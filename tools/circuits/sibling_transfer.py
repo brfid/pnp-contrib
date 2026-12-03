@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Transfer an accepted bounded-NOT lane certificate to its unrestricted-NOT sibling unit.
+"""Transfer an accepted bounded-NOT lane certificate to a sibling unit with the same table.
 
 Several 6×6 bounded-NOT proofs on main refute every fan-in-two AND/OR/NOT circuit below the
 value with foudres's subrectangle-lane search, which places no limit on NOT gates. Only the
@@ -29,13 +29,22 @@ def transfer(source, old_name, new_name, template, value):
     if "notCount C" not in old_statement:
         raise ValueError("source statement has no NOT bound")
     statement = template.replace("@@VALUE@@", str(value))
-    if "notCount" in statement:
-        raise ValueError("target statement still bounds NOT gates")
     for line in old_statement.splitlines():
         if "notCount" in line:
             continue
         if line.strip() and line.strip().rstrip(" ∧→)").strip() not in statement:
             raise ValueError(f"target statement lacks source clause: {line.strip()}")
+    bound = re.search(r"PEqualNP\.NotBracket\.notCount C ≤ (\d+) ∧", statement)
+    if bound:
+        # Bounded target: keep the NOT witness lemma with the target's bound; Lean's decide
+        # rechecks that the source witness meets it.
+        head, n = re.subn(r"(\nlemma oneNot : PEqualNP\.NotBracket\.notCount \w+ ≤ )\d+( := by decide\n)",
+                          rf"\g<1>{bound.group(1)}\g<2>", head)
+        if n != 1 or statement.count("notCount C") != 2:
+            raise ValueError("NOT witness lemma or target NOT clauses not found")
+        return head + f"theorem PEqualNP.Outside.{new_name} : {statement} := by" + proof
+    if "notCount" in statement:
+        raise ValueError("target statement bounds NOT gates in an unexpected form")
     proof, n = re.subn(r"((?:PEqualNP\.Outside\.\S+?_aux\.)?)oneNot, ", "", proof, count=1)
     if n != 1:
         raise ValueError("NOT witness argument not found in the final proof")
@@ -67,7 +76,7 @@ def main():
         sys.exit("value exceeds the unit's value_max")
     new = Path(row["file_form"].replace("<k>", str(value))).stem
     for module in re.findall(r"^import (\S+)", args.source.read_text(), re.M):
-        if module not in row["imports"] and module != "PEqualNP.Defs.NotBracket":
+        if module not in row["imports"] and (module != "PEqualNP.Defs.NotBracket" or "notCount" in row["template"]):
             sys.exit(f"import {module} is not allowed for {args.unit}")
     try:
         print(transfer(args.source.read_text(), args.source.stem, new, row["template"], value), end="")
