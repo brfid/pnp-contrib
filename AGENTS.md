@@ -17,7 +17,9 @@ Goal: get checker-accepted proofs filed upstream, efficiently. Follow the [contr
 
 **Checker budget.** Upstream checks get about 6.5 GiB and 20 minutes (plus 4 per outside import, 45 at most; reductions 10), and files are limited to 512 KiB. Use `tools/measure.py` on hard branches and split certificates that lack headroom.
 
-**This Mac** is a 16 GiB M2 Air. Run only one memory-heavy Lean build or full check at a time across all agents (`PEQUALNP_BUILD_SLOTS=1`). Certificates here have reached 14–15 GB. Native searches and read-only work can run alongside. The run lead owns every desk and GitHub write, including leases.
+**This Mac** is a 16 GiB M2 Air. Run only one heavy job at a time across all agents (one Lean build, full check, planner or large search; `PEQUALNP_BUILD_SLOTS=1`), start it with `nice`, and stop it at about 6 GB footprint. The run lead owns every desk and GitHub write, including leases.
+
+**No repository-wide git in the proofs checkout.** The machine froze twice on December 2–3 while `git fetch` of upstream main and `git grep` over it ran in the blob-less clone. Do not fetch upstream, grep or log over upstream branches, or run `tools/pnp.sh next` or `submit` (both fetch upstream main). Read single upstream files with `gh api` or raw URLs, find examples with GitHub code search, lease with a direct desk call, and submit server-side with `.local/light-submit.sh` (sync the fork, then create the blob, tree, commit and branch through the GitHub API). After a reboot, let the system settle before starting work.
 
 **Credit** contributors whose constructions or methods you reuse, and keep their attribution in derived files.
 
