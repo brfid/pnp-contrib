@@ -14,7 +14,7 @@ python3 tools/circuits/lean_candidates.py verify .local/witness.json
 python3 tools/circuits/lean_candidates.py upper .local/witness.json DiagonalUpper > .local/DiagonalUpper.lean
 ```
 
-The search supports nonconstant tables with at least two rows and two columns, up to 16 input wires, 64 cells and 31 gates. It uses binary AND/OR and unary NOT on earlier wires. Its JSON reports a circuit (`witness`) or completion of the reduced native search (`exhausted`).
+The search supports nonconstant tables with at least two rows and two columns, up to 16 input wires, 64 cells and 31 gates. It uses binary AND/OR and unary NOT on earlier wires. Its JSON reports a circuit (`witness`) or completion of the reduced native search (`exhausted`). An optional sixth argument is a bit mask over the input wires, rows first, that roots may use.
 
 `verify` and `upper` check gate arities, wire order, both budgets and the output on every promised input. For a desk unit, use its required module basename and allowed imports.
 
@@ -58,6 +58,8 @@ python3 tools/circuits/lane_certificate6.py generate "$donor6" .local/row.json 1
 ```
 
 When the desk reposts a table without its NOT bound and an accepted bounded-NOT proof of that table uses the lane engine, `sibling_transfer.py SOURCE UNIT` rewrites the source for the new unit. It replaces the final statement with the desk template and drops the NOT witness lemma and its import. Credit the source's author when filing.
+
+`demi_certificate.py` specializes Demi Plessas's merged input-split proof of `L-meta-125483` (TheLarkInn's 6×6 form of foudres's engine) and plans its lanes by native search. `lane_sim_fast.cpp` counts the same steps as `lane_sim.Sim` about 15 times faster; pass the built binary with `--fast`. Lean memory tracks the largest single lemma, so keep `--node-cap` near its default of 180,000 steps on a 16 GiB machine. Many open cap-14 tables have an input set that no rectangular lane dismisses, and their plans are too heavy. [Merged donor](https://github.com/open-goat/pequalnp-proofs/blob/main/lean/PEqualNP/Outside/V_meta_125483__k14.lean)
 
 ## Other proof templates
 

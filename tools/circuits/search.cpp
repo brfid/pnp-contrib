@@ -155,10 +155,13 @@ Word read_unsigned(std::string_view text) {
 
 int main(int argc, char** argv) {
     try {
-        if (argc != 6) throw std::runtime_error("usage: circuit-search ROWS COLS TABLE GATES NOTS");
+        if (argc != 6 && argc != 7)
+            throw std::runtime_error("usage: circuit-search ROWS COLS TABLE GATES NOTS [INPUTS]");
         auto rows = read_unsigned(argv[1]), cols = read_unsigned(argv[2]);
         auto target = read_unsigned(argv[3]), budget = read_unsigned(argv[4]);
         auto nots = read_unsigned(argv[5]);
+        // Optional bit mask over the input wires (rows first, then columns) a root may use.
+        Word allowed = argc == 7 ? read_unsigned(argv[6]) : ~Word(0);
         if (rows < 2 || rows > 14 || cols < 2 || cols > 14 || rows + cols > 16 ||
             rows * cols > 64 || budget > 31 || nots > budget)
             throw std::runtime_error("unsupported dimensions or gate budget; see README");
@@ -175,7 +178,7 @@ int main(int argc, char** argv) {
             }
         std::vector<State> roots;
         for (unsigned mask = 1; mask < (1U << inputs.size()); ++mask) {
-            if (unsigned(std::popcount(mask)) > budget + 1) continue;
+            if (unsigned(std::popcount(mask)) > budget + 1 || (mask & ~allowed)) continue;
             State state{{}, unsigned(budget), unsigned(nots)};
             for (unsigned i = 0; i < inputs.size(); ++i)
                 if ((mask >> i) & 1) state.wires.push_back(inputs[i]);
