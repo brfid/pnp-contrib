@@ -15,7 +15,7 @@ Goal: get checker-accepted proofs filed upstream, efficiently. Follow the [contr
 
 **Pick light units.** Prefer units whose proof checks here in a few minutes: a 5×5 certificate that built here in 10 minutes ran past 20 minutes upstream. Drop heavy units rather than retrying timeouts. Look first for families where an accepted certificate carries over to sibling units.
 
-**Catch new batches.** New light batches are taken within minutes, so the run lead keeps a watcher polling the desk board directly every few seconds, which generates, checks and files units of known families as they appear. Skip a unit that already has an open PR: only the first filing is judged, and a lease gives no priority. When nothing light is open, run low-memory native searches on the hardest units at `nice -n 15`, paused while a Lean build or check runs.
+**Catch new batches.** New light batches are taken within minutes, so the run lead keeps a watcher polling the desk board directly every few seconds, which generates, checks and files units of known families as they appear. Skip a unit that already has an open PR: only the first filing is judged, and a lease gives no priority. When nothing light is open, low-memory searches on hard units may use spare cores at `nice -n 15`, paused while a Lean build or check runs, but only while they have a fair chance of paying off; idle cores are fine.
 
 **Checker budget.** Upstream checks get about 6.5 GiB and 20 minutes (plus 4 per outside import, 45 at most; reductions 10), and files are limited to 512 KiB. Use `tools/measure.py` on hard branches and split certificates that lack headroom.
 
